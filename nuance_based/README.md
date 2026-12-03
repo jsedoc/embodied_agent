@@ -23,6 +23,7 @@ The `nk_` key stays on the server. Only the short-lived `st_` token goes to the 
 | `agent_config.json` | Session-token request body: persona, system prompt, `show_note` tool delegation |
 | `create_session.py` | Mints a session token from `agent_config.json` (step 1) |
 | `.env.example` | Template for the local `.env` |
+| `requests-page/index.html` | Source of the "Lisa prompt requests" claude.ai artifact (see below) |
 
 ## Setup
 
@@ -37,3 +38,24 @@ The `nk_` key stays on the server. Only the short-lived `st_` token goes to the 
 
 `.env` is covered by the repo's `.gitignore`. Keep keys out of
 `agent_config.json` and every other tracked file.
+
+## Prompt change requests
+
+`requests-page/index.html` is the page behind a claude.ai artifact where the team
+writes changes they want in Lisa's behaviour and presses **Apply & restart**.
+The page only queues requests in the artifact's database: it can't reach the
+server. Claude applies them on request: it edits `personality.system_prompt`
+with Python's `json` module, restarts the token service, and marks each
+request Applied or Declined with a note.
+
+Database layout:
+
+| Path | Fields |
+| --- | --- |
+| `requests/<id>` | `text`, `by`, `at`, `status` (`pending`, `applied`, `declined`), `note` |
+| `restarts/<id>` | `by`, `at`, `status` (`pending`, `done`, `failed`), `requests`, `note` |
+| `status/current` | `prompt`, `updatedAt` (only the owner can write it) |
+
+The token service reads `agent_config.json` for every new token, so a new
+prompt reaches the next conversation that starts. A conversation already
+running keeps its old prompt.
