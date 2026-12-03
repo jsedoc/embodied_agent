@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lisa prompt requests</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical and calm, a working tool for a simulation team.
+   IDEA: an order sheet on a ward clipboard: write the order, it is queued, someone signs it off.
+   PICTURE: the request form and the live queue themselves, at the top.
+   COLOUR and TYPE: white, ink #14110f, ultramarine #1d2bd8 accent; Spectral titles, Inter text.
+   LAYOUT: one column of form + restart slip, then the queue, then the current prompt folded away. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mute:light-dark(#5d6270,#9a9db0);--line:light-dark(#dfe1e8,#2a2c3d);--card:light-dark(#f6f7fa,#151726);--acc:light-dark(#1d2bd8,#8d96ff);--accInk:light-dark(#ffffff,#0d0e18);--warn:light-dark(#9a5b00,#f0b45c);--ok:light-dark(#1d6b3a,#7fd39c);--bad:light-dark(#a3242b,#ff8a8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:880px;margin:0 auto}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,46px)}
+h2{font-size:24px;margin-bottom:14px}
+.lede{color:var(--mute);margin:10px 0 0;max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;margin-top:26px}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px}
+label{display:block;font-weight:600;margin-bottom:8px}
+textarea{width:100%;min-height:130px;font:16px/1.5 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;resize:vertical}
+textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:var(--accInk);cursor:pointer}
+button.ghost{background:transparent;color:var(--acc)}
+button.small{min-height:36px;padding:0 12px;font-size:14px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.hint{color:var(--mute);font-size:14px}
+.msg{font-size:14px;min-height:1.4em}
+.slip p{margin:0 0 12px}
+.big{font-family:Spectral,Georgia,serif;font-size:22px;line-height:1.2;margin:4px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;background:var(--bg);color:var(--ink);min-height:36px;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:600}
+ol.q{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+ol.q li{padding:16px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px}
+.who{color:var(--mute);font-size:14px}
+.txt{grid-column:1/-1;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{grid-column:1/-1;font-size:14px;color:var(--mute);border-left:3px solid var(--line);padding-left:10px}
+.badge{font-size:13px;font-weight:600;border-radius:999px;padding:2px 10px;border:1px solid currentColor;white-space:nowrap;align-self:start}
+.pending{color:var(--warn)}.applied,.done{color:var(--ok)}.declined,.failed{color:var(--bad)}
+.empty{color:var(--mute);padding:18px 0}
+details{border:1px solid var(--line);border-radius:10px;padding:0 18px}
+summary{cursor:pointer;padding:16px 0;font-weight:600;min-height:44px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 Inter,system-ui,sans-serif;max-height:60vh;overflow:auto;margin:0 0 18px;padding:14px;background:var(--card);border-radius:8px}
+.banner{margin-top:18px;padding:12px 14px;border-radius:8px;border:1px solid var(--warn);color:var(--warn);font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<section class="band">
+  <div class="wrap">
+    <h1>Change how Lisa behaves</h1>
+    <p class="lede">Describe a change you want in Lisa, the standardized-patient avatar. Requests go into the queue below. Claude rewrites her prompt and restarts the avatar when a restart is requested and the owner runs it. The live avatar doesn't change until a request shows <b>Applied</b>.</p>
+    <div id="banner" class="banner" hidden></div>
+
+    <div class="grid">
+      <form id="form" class="panel">
+        <label for="text">What should change?</label>
+        <textarea id="text" maxlength="4000" placeholder="e.g. Give shorter answers to the first question, but explain more when asked to elaborate."></textarea>
+        <div class="row">
+          <button id="send" type="submit">Add to queue</button>
+          <span id="count" class="hint">0 / 4000</span>
+        </div>
+        <div id="formMsg" class="msg hint" role="status"></div>
+      </form>
+
+      <div class="panel slip" aria-live="polite">
+        <label>Restart the avatar</label>
+        <p class="big" id="pendingCount">—</p>
+        <p class="hint" id="restartState">Loading…</p>
+        <button id="restart" type="button">Apply &amp; restart</button>
+        <div id="restartMsg" class="msg hint" role="status"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Requests</h2>
+    <div class="chips" role="group" aria-label="Filter requests">
+      <button class="chip" type="button" data-f="pending" aria-pressed="true">Waiting</button>
+      <button class="chip" type="button" data-f="done" aria-pressed="false">Applied or declined</button>
+      <button class="chip" type="button" data-f="all" aria-pressed="false">All</button>
+    </div>
+    <ol class="q" id="list"></ol>
+    <p class="empty" id="empty">Loading requests…</p>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <details id="cur">
+      <summary>Lisa's current prompt <span class="hint" id="curMeta"></span></summary>
+      <pre id="curText">Not published here yet.</pre>
+    </details>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const when = (t) => typeof t === 'number' ? new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
+const LABEL = { pending: 'Waiting', applied: 'Applied', declined: 'Declined', done: 'Done', failed: 'Failed' };
+
+let db = null, user = null, uid = null, filter = 'pending';
+let requests = [], restarts = [], names = {};
+let readOnly = false;
+
+const banner = (t) => { $('banner').textContent = t; $('banner').hidden = !t; };
+
+function setReadOnly() {
+  readOnly = true;
+  for (const id of ['send', 'restart', 'text']) $(id).disabled = true;
+  $('formMsg').textContent = 'You can read this page but not add requests. Ask the owner for Contributor access.';
+}
+
+async function resolveNames() {
+  const ids = [...new Set([...requests, ...restarts].map((r) => r.by).filter(Boolean))].filter((id) => !(id in names));
+  if (!ids.length || !user) return;
+  try { const ps = await user.profiles(ids); for (const id of ids) names[id] = ps?.[id]?.name || 'Someone'; } catch { for (const id of ids) names[id] = 'Someone'; }
+  render();
+}
+const nameOf = (id) => id === uid ? 'You' : (names[id] || 'Someone');
+
+function render() {
+  const list = $('list'); list.replaceChildren();
+  const shown = requests.filter((r) => filter === 'all' || (filter === 'pending' ? r.status === 'pending' : r.status !== 'pending'));
+  for (const r of shown) {
+    const li = el('li');
+    li.append(el('span', 'who', `${nameOf(r.by)} · ${when(r.at)}`));
+    li.append(el('span', `badge ${r.status}`, LABEL[r.status] || r.status));
+    li.append(el('div', 'txt', r.text));
+    if (r.note) li.append(el('div', 'note', `Claude: ${r.note}`));
+    if (r.by === uid && r.status === 'pending' && !readOnly) {
+      const b = el('button', 'ghost small', 'Withdraw'); b.type = 'button';
+      b.addEventListener('click', async () => { b.disabled = true; try { await db.doc('requests/' + r.id).delete(); } catch (e) { b.disabled = false; $('formMsg').textContent = "Couldn't withdraw: " + (e?.message || e?.code); } });
+      const wrap = el('div'); wrap.style.gridColumn = '1/-1'; wrap.append(b); li.append(wrap);
+    }
+    list.append(li);
+  }
+  const waiting = requests.filter((r) => r.status === 'pending').length;
+  $('empty').hidden = shown.length > 0;
+  $('empty').textContent = filter === 'pending' ? 'No requests waiting.' : 'Nothing here yet.';
+  $('pendingCount').textContent = waiting === 1 ? '1 request waiting' : `${waiting} requests waiting`;
+
+  const last = restarts[0];
+  const busy = last && last.status === 'pending';
+  if (!last) $('restartState').textContent = 'No restart requested yet.';
+  else {
+    const base = `${busy ? 'Requested' : LABEL[last.status] || last.status} · ${nameOf(last.by)} · ${when(last.at)}`;
+    $('restartState').textContent = busy ? base + '. Waiting for Claude to apply the queue and restart.' : base + (last.note ? `. ${last.note}` : '');
+  }
+  if (!readOnly) $('restart').disabled = busy;
+  $('restart').textContent = busy ? 'Restart requested' : 'Apply & restart';
+}
+
+for (const c of document.querySelectorAll('.chip')) c.addEventListener('click', () => {
+  filter = c.dataset.f;
+  for (const o of document.querySelectorAll('.chip')) o.setAttribute('aria-pressed', String(o === c));
+  render();
+});
+
+$('text').addEventListener('input', () => {
+  $('count').textContent = `${$('text').value.length} / 4000`;
+  try { localStorage.setItem('lisa-draft', $('text').value); } catch {}
+});
+try { const d = localStorage.getItem('lisa-draft'); if (d) { $('text').value = d; $('count').textContent = `${d.length} / 4000`; } } catch {}
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = $('text').value.trim();
+  if (!text) { $('formMsg').textContent = 'Write the change first.'; return; }
+  if (!db) { $('formMsg').textContent = "Can't reach the queue right now."; return; }
+  $('send').disabled = true; $('formMsg').textContent = 'Adding…';
+  try {
+    await db.collection('requests').add({ text, by: uid, at: Date.now(), status: 'pending' });
+    $('text').value = ''; $('count').textContent = '0 / 4000';
+    try { localStorage.removeItem('lisa-draft'); } catch {}
+    $('formMsg').textContent = 'Added. Press Apply & restart when you want it to go live.';
+  } catch (err) {
+    if (err?.code === 'invalid_argument') setReadOnly();
+    else $('formMsg').textContent = "Couldn't add it: " + (err?.message || err?.code);
+  } finally { if (!readOnly) $('send').disabled = false; }
+});
+
+$('restart').addEventListener('click', async () => {
+  if (!db) return;
+  const waiting = requests.filter((r) => r.status === 'pending').map((r) => r.id);
+  $('restart').disabled = true; $('restartMsg').textContent = 'Requesting…';
+  try {
+    await db.collection('restarts').add({ by: uid, at: Date.now(), status: 'pending', requests: waiting });
+    $('restartMsg').textContent = waiting.length ? `Restart requested with ${waiting.length} change(s).` : 'Restart requested (no changes waiting).';
+  } catch (err) {
+    if (err?.code === 'invalid_argument') setReadOnly();
+    else { $('restartMsg').textContent = "Couldn't request it: " + (err?.message || err?.code); $('restart').disabled = false; }
+  }
+});
+
+(async () => {
+  [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+  if (!db) { banner('The shared queue is unavailable in this view. Open the page on claude.ai while signed in.'); setReadOnly(); $('empty').textContent = ''; $('restartState').textContent = ''; return; }
+  uid = user ? await user.id() : null;
+  const can = user ? await user.can('data.write') : null;
+  if (can === false) setReadOnly();
+
+  const slow = setTimeout(() => banner("The queue can't be reached yet; what you see may be out of date."), 10000);
+  const settle = (snap) => { if (!snap.metadata.fromCache) { clearTimeout(slow); banner(''); } };
+  const fail = (e) => { clearTimeout(slow); banner('Lost the connection to the queue (' + e.code + '). Reload the page to reconnect.'); };
+
+  db.collection('requests').orderBy('at', 'desc').limit(300).onSnapshot((snap) => {
+    requests = snap.docs.map((d) => ({ id: d.id, ...d.data() })); settle(snap); render(); resolveNames();
+  }, fail);
+  db.collection('restarts').orderBy('at', 'desc').limit(5).onSnapshot((snap) => {
+    restarts = snap.docs.map((d) => ({ id: d.id, ...d.data() })); render(); resolveNames();
+  }, fail);
+  db.doc('status/current').onSnapshot((snap) => {
+    if (!snap.exists) return;
+    const d = snap.data();
+    $('curText').textContent = typeof d.prompt === 'string' ? d.prompt : '';
+    $('curMeta').textContent = d.updatedAt ? `· updated ${when(d.updatedAt)}` : '';
+  }, () => {});
+})();
+}
+</script>
+</body>
+</html>
