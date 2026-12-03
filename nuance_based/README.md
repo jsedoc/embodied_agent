@@ -24,6 +24,9 @@ The `nk_` key stays on the server. Only the short-lived `st_` token goes to the 
 | `create_session.py` | Mints a session token from `agent_config.json` (step 1) |
 | `.env.example` | Template for the local `.env` |
 | `requests-page/index.html` | Source of the "Lisa prompt requests" claude.ai artifact (see below) |
+| `web/server.js`, `web/token-service.js` | Production token service: mints an `st_` token from `agent_config.json` on each `POST /api/nuance-token` |
+| `deploy/nuance-avatar.service` | systemd unit that runs the token service on 127.0.0.1:8002 |
+| `deploy/avatar-1.chateval.org.nginx` | nginx site: serves the built page behind a password and forwards token requests |
 
 ## Setup
 
@@ -59,3 +62,13 @@ Database layout:
 The token service reads `agent_config.json` for every new token, so a new
 prompt reaches the next conversation that starts. A conversation already
 running keeps its old prompt.
+
+## Deployment (avatar-1.chateval.org)
+
+- `web/server.js` is the token service: plain Node 18.2+, no dependencies (`node server.js`).
+  - It needs `NUANCELABS_API_KEY`, `NUANCE_PUBLIC_ORIGIN` and `NUANCE_END_USER_ID`. In production they come from `/etc/nuance-avatar.env` (root, mode 600), never from a tracked file.
+  - It refuses to start if a setting is missing or malformed.
+  - It reads `../agent_config.json` for every token, so a prompt edit reaches the next conversation without a restart.
+- `deploy/nuance-avatar.service` runs it under systemd: `sudo systemctl restart nuance-avatar`.
+- `deploy/avatar-1.chateval.org.nginx` serves the built page from `web/dist` behind HTTP basic auth (`/etc/nginx/avatar-1.htpasswd`) and forwards only `POST /api/nuance-token` to the service. `certbot --nginx` adds the HTTPS block on the server.
+- The browser page that calls `POST /conversation` with the `st_` token isn't in this folder yet. Only its build (`web/dist`, ignored by git) is on the server; `package.json`'s `dev` and `build` scripts belong to that page's source.
