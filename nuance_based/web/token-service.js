@@ -81,6 +81,8 @@ async function requestToken(env, configPath) {
   if (!END_USER_ID_RE.test(config.end_user_id)) {
     throw new HttpError(500, "NUANCE_END_USER_ID may only use letters, digits and _ . : - (max 128); never an email address or a name.");
   }
+  // 0 = calm, 1 = default, 2 = expressive. A value in the config wins.
+  config.expressiveness ??= 0.3;
 
   const apiUrl = apiUrlFrom(env.NUANCE_API_URL);
   if (apiUrl === null) {

@@ -61,7 +61,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 Inter,system-ui,s
 <section class="band">
   <div class="wrap">
     <h1>Change how Lisa behaves</h1>
-    <p class="lede">Describe a change you want in Lisa, the standardized-patient avatar. Requests go into the queue below. Claude rewrites her prompt and restarts the avatar when a restart is requested and the owner runs it. The live avatar doesn't change until a request shows <b>Applied</b>.</p>
+    <p class="lede">Describe a change you want in Lisa, the standardized-patient avatar. Requests go into the queue below. Claude rewrites her prompt (or sets her expressiveness, from calm to animated, if that's what you ask for) and restarts the avatar when a restart is requested and the owner runs it. The live avatar doesn't change until a request shows <b>Applied</b>.</p>
     <div id="banner" class="banner" hidden></div>
 
     <div class="grid">
@@ -231,7 +231,8 @@ $('restart').addEventListener('click', async () => {
     if (!snap.exists) return;
     const d = snap.data();
     $('curText').textContent = typeof d.prompt === 'string' ? d.prompt : '';
-    $('curMeta').textContent = d.updatedAt ? `· updated ${when(d.updatedAt)}` : '';
+    const ex = typeof d.expressiveness === 'number' ? `· expressiveness ${d.expressiveness} (0 calm, 1 default, 2 expressive) ` : '';
+    $('curMeta').textContent = ex + (d.updatedAt ? `· updated ${when(d.updatedAt)}` : '');
   }, () => {});
 })();
 }
