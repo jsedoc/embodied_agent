@@ -1,0 +1,22 @@
+# /etc/systemd/system/nuance-avatar.service
+# Token service for https://avatar-1.chateval.org (see web/server.js).
+# Settings, including the nk_ key, live in /etc/nuance-avatar.env (root, mode 600).
+[Unit]
+Description=Nuance avatar token service (avatar-1.chateval.org)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=joao_sedoc
+WorkingDirectory=/home/joao_sedoc/nuance-avatar/web
+EnvironmentFile=/etc/nuance-avatar.env
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
