@@ -79,6 +79,18 @@ def call(method: str, path: str, api_key: str, body=None) -> dict:
     return json.loads(text) if text else {}
 
 
+# Overrides for D-ID Studio's prompt defaults, which otherwise fight the patient
+# prompt: a "Direct and Concise" personality makes her withhold, and the
+# customer-service "topics to avoid" (Legal, Pricing, ...) can block a
+# clinician's questions. Response length stays governed by the patient prompt
+# itself (max_response_length is in words and sits well above it).
+PROMPT_CUSTOMIZATION = {
+    "personality": "Subdued, flat and hesitant, but cooperative: answers what the "
+                   "clinician asks and gives concrete details when asked for specifics.",
+    "topics_to_avoid": [],
+}
+
+
 def agent_body() -> dict:
     prompt = json.loads(PROMPT_SOURCE.read_text(encoding="utf-8"))["personality"]["system_prompt"]
     return {
@@ -94,6 +106,7 @@ def agent_body() -> dict:
             "model": os.getenv("DID_LLM_MODEL", "gpt-4.1-mini"),
             "template": "assistant",  # no knowledge base; persona prompt only
             "instructions": prompt,
+            "prompt_customization": dict(PROMPT_CUSTOMIZATION),
         },
     }
 
@@ -121,8 +134,9 @@ def main() -> int:
         # keeping its avatar, voice and the rest of its LLM settings.
         llm = call("GET", f"/agents/{agent_id}", api_key)["llm"]
         llm["instructions"] = body["llm"]["instructions"]
+        llm.setdefault("prompt_customization", {}).update(PROMPT_CUSTOMIZATION)
         call("PATCH", f"/agents/{agent_id}", api_key, {"llm": llm})
-        print(f"Updated the prompt of agent {agent_id}")
+        print(f"Updated the prompt and prompt settings of agent {agent_id}")
     else:
         agent_id = call("POST", "/agents", api_key, body)["id"]
         print(f"Created agent {agent_id}")
