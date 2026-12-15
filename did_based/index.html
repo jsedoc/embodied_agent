@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patient interview</title>
+  <style>
+    :root { --bg: #f6f7f9; --fg: #1d2330; --muted: #5b6475; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #14171c; --fg: #e8ebf0; --muted: #9aa3b2; } }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+                 font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    header { padding: 16px; text-align: center; }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Clinical interview practice</strong>
+    <p>Allow microphone access, then start the conversation with the patient.</p>
+  </header>
+  <script
+    type="module"
+    src="https://agent.d-id.com/v2/index.js"
+    data-mode="fabio"
+    data-client-key="{{CLIENT_KEY}}"
+    data-agent-id="{{AGENT_ID}}"
+    data-name="did-agent"
+  ></script>
+</body>
+</html>
