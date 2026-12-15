@@ -5,7 +5,7 @@ After=network.target
 
 [Service]
 User=joao_sedoc
-WorkingDirectory=/home/joao_sedoc/embodied_agent/did_based
+WorkingDirectory=/home/joao_sedoc/did-avatar/did_based
 Environment=PORT=8002 HOST=127.0.0.1
 ExecStart=/usr/bin/python3 server.py
 Restart=on-failure

@@ -31,8 +31,9 @@ avatar-2.chateval.org --nginx--> 127.0.0.1:8002  (server.py, this folder)
 ## Deploy on the host (ssh joao_sedoc@avatar-1.chateval.org)
 
 ```bash
-cd ~/embodied_agent && git fetch origin && git checkout claude/remove-api-keys-65hJo && git pull
-cd did_based
+# Separate checkout: don't switch branches in the folder the Nuance site runs from.
+git clone -b claude/remove-api-keys-65hJo https://github.com/jsedoc/embodied_agent ~/did-avatar
+cd ~/did-avatar/did_based
 ss -ltn | grep -q ':8002 ' && echo "8002 is taken: pick another PORT"
 cp .env.example .env && chmod 600 .env && nano .env      # paste DID_API_KEY
 python3 setup_agent.py                                    # creates the agent + client key
@@ -46,8 +47,8 @@ sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d avatar-2.chateval.org
 ```
 
-Adjust `WorkingDirectory` in the service file if the repo isn't at
-`~/embodied_agent`. If you choose another port, change it in both the service
+The service file expects the checkout at `~/did-avatar`; adjust
+`WorkingDirectory` if you put it elsewhere. If you choose another port, change it in both the service
 file and the nginx block.
 
 ## Changing the prompt
