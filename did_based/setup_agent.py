@@ -117,8 +117,12 @@ def main() -> int:
 
     agent_id = os.getenv("DID_AGENT_ID")
     if agent_id:
-        call("PATCH", f"/agents/{agent_id}", api_key, body)
-        print(f"Updated agent {agent_id}")
+        # Existing agent (e.g. made in D-ID Studio): replace only the prompt text,
+        # keeping its avatar, voice and the rest of its LLM settings.
+        llm = call("GET", f"/agents/{agent_id}", api_key)["llm"]
+        llm["instructions"] = body["llm"]["instructions"]
+        call("PATCH", f"/agents/{agent_id}", api_key, {"llm": llm})
+        print(f"Updated the prompt of agent {agent_id}")
     else:
         agent_id = call("POST", "/agents", api_key, body)["id"]
         print(f"Created agent {agent_id}")

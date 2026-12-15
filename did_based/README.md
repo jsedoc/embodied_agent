@@ -15,7 +15,7 @@ hostname:
 
 ```
 avatar-1.chateval.org --nginx--> existing Nuance site (unchanged)
-avatar-2.chateval.org --nginx--> 127.0.0.1:8002  (server.py, this folder)
+avatar-2.chateval.org --nginx--> 127.0.0.1:8003  (server.py, this folder)
 ```
 
 ## Files
@@ -23,9 +23,9 @@ avatar-2.chateval.org --nginx--> 127.0.0.1:8002  (server.py, this folder)
 | File | Purpose |
 | --- | --- |
 | `setup_agent.py` | Creates or updates the D-ID agent with the shared prompt, and mints a browser client key locked to avatar-2 |
-| `server.py` | Serves the avatar page on port 8002 (standard library only) |
+| `server.py` | Serves the avatar page on port 8003 (standard library only) |
 | `index.html` | Page with D-ID's embed script |
-| `deploy/avatar-2.nginx.conf` | nginx server block for avatar-2 → 8002 |
+| `deploy/avatar-2.nginx.conf` | nginx server block for avatar-2 → 8003 |
 | `deploy/did-avatar.service` | systemd unit that keeps `server.py` running |
 
 ## Deploy on the host (ssh joao_sedoc@avatar-1.chateval.org)
@@ -34,10 +34,10 @@ avatar-2.chateval.org --nginx--> 127.0.0.1:8002  (server.py, this folder)
 # Separate checkout: don't switch branches in the folder the Nuance site runs from.
 git clone -b claude/remove-api-keys-65hJo https://github.com/jsedoc/embodied_agent ~/did-avatar
 cd ~/did-avatar/did_based
-ss -ltn | grep -q ':8002 ' && echo "8002 is taken: pick another PORT"
+ss -ltn | grep -q ':8003 ' && echo "8003 is taken: pick another PORT"
 cp .env.example .env && chmod 600 .env && nano .env      # paste DID_API_KEY
 python3 setup_agent.py                                    # creates the agent + client key
-PORT=8002 python3 server.py &  curl -s localhost:8002/healthz; kill %1   # quick check
+PORT=8003 python3 server.py &  curl -s localhost:8003/healthz; kill %1   # quick check
 
 sudo cp deploy/did-avatar.service /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now did-avatar

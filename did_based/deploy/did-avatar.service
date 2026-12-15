@@ -1,12 +1,12 @@
 # /etc/systemd/system/did-avatar.service
 [Unit]
-Description=D-ID standardized-patient avatar page (avatar-2, port 8002)
+Description=D-ID standardized-patient avatar page (avatar-2, port 8003)
 After=network.target
 
 [Service]
 User=joao_sedoc
 WorkingDirectory=/home/joao_sedoc/did-avatar/did_based
-Environment=PORT=8002 HOST=127.0.0.1
+Environment=PORT=8003 HOST=127.0.0.1
 ExecStart=/usr/bin/python3 server.py
 Restart=on-failure
 

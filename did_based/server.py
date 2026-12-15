@@ -1,4 +1,4 @@
-"""Serve the D-ID avatar page on its own port (default 8002).
+"""Serve the D-ID avatar page on its own port (default 8003).
 
 nginx on the host routes https://avatar-2.chateval.org to this port, so it
 runs beside the Nuance site without touching it. Only the standard library is
@@ -6,7 +6,7 @@ used. The client key it puts in the page is a D-ID browser key locked to the
 allowed domain; the DID_API_KEY is never sent to the browser.
 
     python server.py            # reads did_based/.env
-    PORT=8002 HOST=127.0.0.1 python server.py
+    PORT=8003 HOST=127.0.0.1 python server.py
 """
 import html
 import os
@@ -50,6 +50,6 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     host = os.getenv("HOST", "127.0.0.1")
-    port = int(os.getenv("PORT", "8002"))
+    port = int(os.getenv("PORT", "8003"))
     print(f"D-ID avatar page on http://{host}:{port}")
     ThreadingHTTPServer((host, port), Handler).serve_forever()
