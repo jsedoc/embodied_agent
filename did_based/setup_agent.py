@@ -79,16 +79,30 @@ def call(method: str, path: str, api_key: str, body=None) -> dict:
     return json.loads(text) if text else {}
 
 
-# Overrides for D-ID Studio's prompt defaults, which otherwise fight the patient
-# prompt: a "Direct and Concise" personality makes her withhold, and the
-# customer-service "topics to avoid" (Legal, Pricing, ...) can block a
-# clinician's questions. Response length stays governed by the patient prompt
-# itself (max_response_length is in words and sits well above it).
+# Overrides for D-ID Studio's prompt defaults so the agent presents as severely
+# depressed rather than as a friendly assistant:
+# - personality: low energy, flat, sparse speech (but still answers what is asked)
+# - topics_to_avoid: Studio's customer-service list could block clinical questions
+# - max_response_length (words): Studio's 135 let her ramble; the patient prompt
+#   targets <30 words, elaborations ~50
+# - expression_prompt off: otherwise each reply is tagged with a sentiment that
+#   drives the face, and the LLM picks friendly/upbeat ones
+# - default_speech_rules on: short spoken sentences, no lists
 PROMPT_CUSTOMIZATION = {
-    "personality": "Subdued, flat and hesitant, but cooperative: answers what the "
-                   "clinician asks and gives concrete details when asked for specifics.",
+    "personality": "Severely depressed: low energy, flat and monotone, slow to answer, "
+                   "says as little as possible, never cheerful or enthusiastic, no "
+                   "exclamation marks. Still answers what the clinician asks and gives "
+                   "a concrete detail when asked for specifics.",
     "topics_to_avoid": [],
+    "max_response_length": 35,
+    "expression_prompt": False,
+    "default_speech_rules": True,
 }
+
+# ElevenLabs voice settings for a flatter, slower delivery:
+# rate 0.85 (slower than normal; valid 0.7-1.2), higher stability = less
+# emotional variation (monotone), style 0 = no exaggeration of the voice's style.
+VOICE_CONFIG_ELEVENLABS = {"rate": "0.85", "stability": 0.8, "style": 0}
 
 
 def agent_body() -> dict:
@@ -130,13 +144,21 @@ def main() -> int:
 
     agent_id = os.getenv("DID_AGENT_ID")
     if agent_id:
-        # Existing agent (e.g. made in D-ID Studio): replace only the prompt text,
-        # keeping its avatar, voice and the rest of its LLM settings.
-        llm = call("GET", f"/agents/{agent_id}", api_key)["llm"]
+        # Existing agent (e.g. made in D-ID Studio): keep its avatar, voice and
+        # LLM provider; update the prompt, prompt settings and voice delivery.
+        current = call("GET", f"/agents/{agent_id}", api_key)
+        llm = current["llm"]
         llm["instructions"] = body["llm"]["instructions"]
         llm.setdefault("prompt_customization", {}).update(PROMPT_CUSTOMIZATION)
-        call("PATCH", f"/agents/{agent_id}", api_key, {"llm": llm})
-        print(f"Updated the prompt and prompt settings of agent {agent_id}")
+        update = {"llm": llm}
+        presenter = current.get("presenter", {})
+        voice = presenter.get("voice") or {}
+        if voice.get("type") == "elevenlabs":
+            voice.setdefault("voice_config", {}).update(VOICE_CONFIG_ELEVENLABS)
+            update["presenter"] = presenter
+        call("PATCH", f"/agents/{agent_id}", api_key, update)
+        print(f"Updated the prompt, prompt settings{' and voice' if 'presenter' in update else ''}"
+              f" of agent {agent_id}")
     else:
         agent_id = call("POST", "/agents", api_key, body)["id"]
         print(f"Created agent {agent_id}")
