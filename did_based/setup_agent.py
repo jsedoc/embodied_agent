@@ -84,17 +84,17 @@ def call(method: str, path: str, api_key: str, body=None) -> dict:
 # - personality: low energy, flat, sparse speech (but still answers what is asked)
 # - topics_to_avoid: Studio's customer-service list could block clinical questions
 # - max_response_length (words): Studio's 135 let her ramble; the patient prompt
-#   targets <30 words, elaborations ~50
+#   targets <15 words, follow-ups <30
 # - expression_prompt off: otherwise each reply is tagged with a sentiment that
 #   drives the face, and the LLM picks friendly/upbeat ones
 # - default_speech_rules on: short spoken sentences, no lists
 PROMPT_CUSTOMIZATION = {
     "personality": "Severely depressed: low energy, flat and monotone, slow to answer, "
                    "says as little as possible, never cheerful or enthusiastic, no "
-                   "exclamation marks. Still answers what the clinician asks and gives "
-                   "a concrete detail when asked for specifics.",
+                   "exclamation marks. Answers only the question asked, one thing at "
+                   "a time, and never volunteers other symptoms or details.",
     "topics_to_avoid": [],
-    "max_response_length": 35,
+    "max_response_length": 25,
     "expression_prompt": False,
     "default_speech_rules": True,
 }
