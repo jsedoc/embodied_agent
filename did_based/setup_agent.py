@@ -102,7 +102,10 @@ PROMPT_CUSTOMIZATION = {
 # ElevenLabs voice settings for a flatter, slower delivery:
 # rate 0.85 (slower than normal; valid 0.7-1.2), higher stability = less
 # emotional variation (monotone), style 0 = no exaggeration of the voice's style.
-VOICE_CONFIG_ELEVENLABS = {"rate": "0.85", "stability": 0.8, "style": 0}
+VOICE_CONFIG_ELEVENLABS = {"rate": "0.85", "stability": 0.8, "style": "0"}
+# Presenter fields an update may send back (GET also returns read-only ones
+# such as idle_video, thumbnail and sentiments, which a PATCH rejects).
+PRESENTER_WRITABLE = ("type", "presenter_id", "voice", "background", "view_mode", "video_config")
 
 
 def agent_body() -> dict:
@@ -155,7 +158,7 @@ def main() -> int:
         voice = presenter.get("voice") or {}
         if voice.get("type") == "elevenlabs":
             voice.setdefault("voice_config", {}).update(VOICE_CONFIG_ELEVENLABS)
-            update["presenter"] = presenter
+            update["presenter"] = {k: presenter[k] for k in PRESENTER_WRITABLE if k in presenter}
         call("PATCH", f"/agents/{agent_id}", api_key, update)
         print(f"Updated the prompt, prompt settings{' and voice' if 'presenter' in update else ''}"
               f" of agent {agent_id}")
