@@ -1,7 +1,7 @@
 """Create (or update) the D-ID agent for the standardized-patient study.
 
 The persona prompt is read from ../nuance_based/agent_config.json, so the
-Nuance and D-ID avatars always run the same patient ("Lisa").
+Nuance and D-ID avatars always run the same patient ("Michael").
 
 Reads from the environment or did_based/.env (gitignored):
     DID_API_KEY        - D-ID API key (Studio -> API key), sent as "Basic <key>"
@@ -111,7 +111,7 @@ PRESENTER_WRITABLE = ("type", "presenter_id", "voice", "background", "view_mode"
 def agent_body() -> dict:
     prompt = json.loads(PROMPT_SOURCE.read_text(encoding="utf-8"))["personality"]["system_prompt"]
     return {
-        "preview_name": "Lisa (standardized patient)",
+        "preview_name": "Michael (standardized patient)",
         "presenter": {
             "type": "clip",
             "presenter_id": os.getenv("DID_PRESENTER_ID", "v2_public_Amber@0zSz8kflCN"),

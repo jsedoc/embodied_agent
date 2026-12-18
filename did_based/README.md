@@ -1,6 +1,6 @@
 # did_based
 
-A D-ID version of the standardized-patient avatar ("Lisa", 23, severe
+A D-ID version of the standardized-patient avatar ("Michael", 23, severe
 depression, MADRS = 54), served at **avatar-2.chateval.org**. It's the
 fallback while the Nuance platform is down. The Nuance site on
 avatar-1.chateval.org keeps running unchanged.

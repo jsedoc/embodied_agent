@@ -48,7 +48,7 @@ def main() -> int:
                      {"messages": history, "chatMode": "TextOnly"}).get("result", "")
         history.append({"role": "assistant", "content": reply, "created_at": now()})
         print(f"[{level}] Clinician: {question}")
-        print(f"  Lisa ({len(reply.split())} words): {reply}\n")
+        print(f"  Michael ({len(reply.split())} words): {reply}\n")
 
     out = HERE / "disclosure_transcript.json"
     out.write_text(json.dumps(history, indent=2, ensure_ascii=False))
