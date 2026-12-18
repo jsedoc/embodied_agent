@@ -147,20 +147,28 @@ def main() -> int:
 
     agent_id = os.getenv("DID_AGENT_ID")
     if agent_id:
-        # Existing agent (e.g. made in D-ID Studio): keep its avatar, voice and
-        # LLM provider; update the prompt, prompt settings and voice delivery.
+        # Existing agent (e.g. made in D-ID Studio): keep its voice and LLM
+        # provider; update the prompt, prompt settings and voice delivery, and
+        # the avatar if DID_PRESENTER_ID is set in .env.
         current = call("GET", f"/agents/{agent_id}", api_key)
         llm = current["llm"]
         llm["instructions"] = body["llm"]["instructions"]
         llm.setdefault("prompt_customization", {}).update(PROMPT_CUSTOMIZATION)
         update = {"llm": llm}
         presenter = current.get("presenter", {})
+        changed = []
         voice = presenter.get("voice") or {}
         if voice.get("type") == "elevenlabs":
             voice.setdefault("voice_config", {}).update(VOICE_CONFIG_ELEVENLABS)
+            changed.append("voice")
+        wanted = os.getenv("DID_PRESENTER_ID")
+        if wanted and wanted != presenter.get("presenter_id"):
+            presenter["presenter_id"] = wanted
+            changed.append(f"avatar ({wanted})")
+        if changed:
             update["presenter"] = {k: presenter[k] for k in PRESENTER_WRITABLE if k in presenter}
         call("PATCH", f"/agents/{agent_id}", api_key, update)
-        print(f"Updated the prompt, prompt settings{' and voice' if 'presenter' in update else ''}"
+        print(f"Updated the prompt and prompt settings{''.join(', ' + c for c in changed)}"
               f" of agent {agent_id}")
     else:
         agent_id = call("POST", "/agents", api_key, body)["id"]
