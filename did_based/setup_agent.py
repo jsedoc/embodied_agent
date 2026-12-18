@@ -10,6 +10,7 @@ Reads from the environment or did_based/.env (gitignored):
     DID_VOICE_ID       - optional; default en-US-JennyMultilingualV2Neural
     DID_LLM_MODEL      - optional; default gpt-4.1-mini
     DID_ALLOWED_DOMAIN - optional; default https://avatar-2.chateval.org
+    DID_PROMPT_SOURCE  - optional; agent_config.json to read the prompt from
 
 On success it writes DID_AGENT_ID and DID_CLIENT_KEY back into did_based/.env.
 
@@ -27,7 +28,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ENV_FILE = HERE / ".env"
-PROMPT_SOURCE = HERE.parent / "nuance_based" / "agent_config.json"
+# DID_PROMPT_SOURCE lets the admin page (~/nuance-avatar/admin) point this at the
+# live config that avatar-1 also uses, so both avatars run the same prompt.
+PROMPT_SOURCE = Path(os.getenv("DID_PROMPT_SOURCE") or HERE.parent / "nuance_based" / "agent_config.json")
 API = "https://api.d-id.com"
 
 
