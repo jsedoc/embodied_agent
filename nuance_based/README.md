@@ -1,6 +1,6 @@
 # nuance_based
 
-A standardized-patient agent ("Michael", 23, severe depression, MADRS total = 54)
+A standardized-patient agent ("Jordan", 23, severe depression, MADRS total = 54)
 that runs on Nuance Labs (platform.nuancelabs.ai) with the `nuance_live`
 interface and the `mira` persona. API docs: https://docs.nuancelabs.ai/
 
