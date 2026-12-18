@@ -30,7 +30,14 @@ HERE = Path(__file__).resolve().parent
 ENV_FILE = HERE / ".env"
 # DID_PROMPT_SOURCE lets the admin page (~/nuance-avatar/admin) point this at the
 # live config that avatar-1 also uses, so both avatars run the same prompt.
-PROMPT_SOURCE = Path(os.getenv("DID_PROMPT_SOURCE") or HERE.parent / "nuance_based" / "agent_config.json")
+# Resolved when used (after .env is loaded), so the setting works from .env as
+# well as from the shell; "~" is expanded because .env values aren't shell-expanded.
+DEFAULT_PROMPT_SOURCE = HERE.parent / "nuance_based" / "agent_config.json"
+
+
+def prompt_source() -> Path:
+    value = os.getenv("DID_PROMPT_SOURCE")
+    return Path(value).expanduser() if value else DEFAULT_PROMPT_SOURCE
 API = "https://api.d-id.com"
 
 
@@ -112,7 +119,9 @@ PRESENTER_WRITABLE = ("type", "presenter_id", "voice", "background", "view_mode"
 
 
 def agent_body() -> dict:
-    prompt = json.loads(PROMPT_SOURCE.read_text(encoding="utf-8"))["personality"]["system_prompt"]
+    source = prompt_source()
+    print(f"Prompt source: {source}", file=sys.stderr)
+    prompt = json.loads(source.read_text(encoding="utf-8"))["personality"]["system_prompt"]
     return {
         "preview_name": "Jordan (standardized patient)",
         "presenter": {
